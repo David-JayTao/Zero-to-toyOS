@@ -7,5 +7,6 @@ void timer_init(void);
 void timer_interrupt(const struct trapframe *frame);
 unsigned long timer_ticks(void);
 void timer_check(void);
+void timer_user_report(void);
 
 #endif

@@ -9,6 +9,7 @@
 
 static volatile unsigned long ticks;
 static unsigned long last_cause;
+static unsigned long user_count, user_cause, user_status, user_pc;
 
 static void arm_timer(void)
 {
@@ -30,6 +31,14 @@ void timer_interrupt(const struct trapframe *frame)
 {
     last_cause = frame->scause;
     ++ticks;
+    if (!(frame->sstatus & SSTATUS_SPP)) {
+        if (user_count == 0) {
+            user_cause = frame->scause;
+            user_status = frame->sstatus;
+            user_pc = frame->sepc;
+        }
+        ++user_count;
+    }
     arm_timer();
 }
 
@@ -50,5 +59,20 @@ void timer_check(void)
     console_hex(last_cause);
     console_puts(" ticks=");
     console_dec(timer_ticks());
+    console_putc('\n');
+}
+
+void timer_user_report(void)
+{
+    if (user_count == 0)
+        return;
+    console_puts("[timer] user scause=");
+    console_hex(user_cause);
+    console_puts(" SPP=");
+    console_dec((user_status & SSTATUS_SPP) != 0);
+    console_puts(" pc=");
+    console_hex(user_pc);
+    console_puts(" count=");
+    console_dec(user_count);
     console_putc('\n');
 }

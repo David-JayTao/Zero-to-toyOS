@@ -1,5 +1,6 @@
 /* 处理来自 U-mode 的 ecall。 */
 #include "kernel.h"
+#include "proc.h"
 #include "syscall.h"
 #include "timer.h"
 #include "trap.h"
@@ -30,8 +31,7 @@ void syscall(struct trapframe *frame)
         console_puts(" last=");
         console_dec(last_tick);
         console_putc('\n');
-        /* 本阶段先结束演示，下一阶段关闭 PCB 并回收资源。 */
-        halt((int)arg != 0);
+        proc_exit((int)arg);
     default:
         frame->x[REG_A0] = (unsigned long)-38; /* ENOSYS */
         break;

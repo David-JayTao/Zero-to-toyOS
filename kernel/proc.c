@@ -2,6 +2,7 @@
 #include "kernel.h"
 #include "memory.h"
 #include "proc.h"
+#include "timer.h"
 
 static struct proc proc;
 extern const unsigned char user_image[], user_image_end[];
@@ -68,4 +69,39 @@ _Noreturn void proc_run(void)
     proc.state = RUNNING;
     console_puts("[proc] Entering user mode\n");
     trap_enter(&proc.frame);
+}
+
+_Noreturn void proc_exit(int code)
+{
+    if (proc.state != RUNNING || !proc.stack)
+        panic("no running process to exit");
+
+    /* exit 从用户 Trap 进入，当前 sp 在内核栈上。 */
+    proc.state = EXITED;
+    proc.exit_code = code;
+    console_puts("[proc] exited pid=");
+    console_dec(proc.pid);
+    console_puts(" code=");
+    if (proc.exit_code < 0) {
+        console_putc('-');
+        console_dec(-(long)proc.exit_code);
+    } else {
+        console_dec(proc.exit_code);
+    }
+    console_putc('\n');
+
+    unsigned long before = free_count();
+    void *stack = proc.stack;
+    kfree(stack);
+    proc.stack = 0;
+    if (free_count() != before + 1)
+        panic("user stack count did not recover");
+    console_puts("[proc] released stack=");
+    console_hex((unsigned long)stack);
+    console_puts(" free=");
+    console_dec(free_count());
+    console_putc('\n');
+
+    timer_user_report();
+    halt(proc.exit_code != 0);
 }
