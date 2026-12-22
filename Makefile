@@ -16,7 +16,7 @@ UOBJ := $(patsubst %.c,build/%.o,$(wildcard user/*.c)) \
 QEMUFLAGS := -machine virt -m 128M -smp 1 -bios default \
              -display none -serial stdio -monitor none -kernel $(KERNEL)
 
-.PHONY: all run clean
+.PHONY: all run test clean
 all: $(KERNEL)
 
 $(KERNEL): $(KOBJ) kernel/kernel.ld
@@ -40,6 +40,11 @@ build/%.o: %.S Makefile
 
 run: $(KERNEL)
 	$(QEMU) $(QEMUFLAGS)
+
+test:
+	$(MAKE) clean
+	$(MAKE) all
+	bash tests/test.sh $(QEMU) $(QEMUFLAGS)
 
 clean:
 	rm -rf -- build
