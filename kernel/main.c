@@ -1,5 +1,6 @@
 /* 内核启动顺序与整机关机。 */
 #include "kernel.h"
+#include "memory.h"
 #include "sbi.h"
 
 static volatile unsigned long boot_state;
@@ -31,5 +32,7 @@ void kernel_main(unsigned long hart)
     console_puts("[kernel] Kernel started hart=");
     console_dec(hart);
     console_putc('\n');
+    memory_init();
+    memory_check();
     halt(0);
 }

@@ -23,5 +23,6 @@ SECTIONS {
         __kernel_stack_top = .;
     } :data
     __kernel_end = .;
+    ASSERT(__kernel_end <= 0x80400000, "kernel overlaps reserved user region")
     /DISCARD/ : { *(.eh_frame*) *(.note*) }
 }
