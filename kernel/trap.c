@@ -1,6 +1,7 @@
 /* 设置直接模式的 stvec，并根据 CPU 保存的原因分发。 */
 #include "kernel.h"
 #include "trap.h"
+#include "timer.h"
 
 extern void trap_entry(void);
 extern unsigned long trap_probe(void);
@@ -16,6 +17,10 @@ void trap_init(void)
 void trap_handle(struct trapframe *frame)
 {
     unsigned long spp = (frame->sstatus & SSTATUS_SPP) != 0;
+    if (frame->scause == SCAUSE_TIMER) {
+        timer_interrupt(frame);
+        return;
+    }
     if (frame->scause == 3 && spp &&
         frame->sepc == (unsigned long)trap_probe_fault && frame->x[REG_A0] == 40) {
         probe_cause = frame->scause;

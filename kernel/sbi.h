@@ -3,6 +3,7 @@
 #define SBI_H
 
 #define SBI_SRST 0x53525354UL
+#define SBI_TIME 0x54494d45UL
 
 static inline long sbi_call(unsigned long extension, unsigned long function,
                             unsigned long arg0, unsigned long arg1)

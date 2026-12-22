@@ -3,6 +3,7 @@
 #include "memory.h"
 #include "sbi.h"
 #include "trap.h"
+#include "timer.h"
 
 static volatile unsigned long boot_state;
 
@@ -37,5 +38,7 @@ void kernel_main(unsigned long hart)
     memory_check();
     trap_init();
     trap_check();
+    timer_init();
+    timer_check();
     halt(0);
 }

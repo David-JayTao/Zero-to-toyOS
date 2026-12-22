@@ -14,6 +14,7 @@
 #define SSTATUS_SIE  (1UL << 1)
 #define SSTATUS_SPIE (1UL << 5)
 #define SSTATUS_SPP  (1UL << 8)
+#define SCAUSE_TIMER ((1UL << 63) | 5UL)
 
 enum { REG_SP = 2, REG_A0 = 10, REG_A7 = 17 };
 
