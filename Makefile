@@ -5,6 +5,7 @@ LD := $(CROSS)ld
 OBJCOPY := $(CROSS)objcopy
 QEMU ?= qemu-system-riscv64
 ARCH := -march=rv64imac_zicsr_zifencei -mabi=lp64 -mcmodel=medany -mno-relax
+CPPFLAGS += -Iinclude
 CFLAGS := $(ARCH) -O2 -g -ffreestanding -fno-pie -fno-stack-protector \
           -msmall-data-limit=0 -Wall -Wextra -Werror -MMD -MP
 KERNEL := build/kernel.elf

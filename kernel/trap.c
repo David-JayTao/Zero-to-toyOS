@@ -30,24 +30,21 @@ void trap_handle(struct trapframe *frame)
     }
 
     if (frame->scause == 8 && !spp) {
-        static int calls;
-        if (calls == 0 && frame->x[REG_A0] == 41) {
-            ++calls;
-            frame->x[REG_A0] = 42;
-            frame->sepc += 4;
-            return;
-        }
-        if (calls == 1 && frame->x[REG_A0] == 42) {
-            console_puts("[trap] U-mode round trip scause=");
+        static int seen_ecall;
+        if (!seen_ecall) {
+            seen_ecall = 1;
+            console_puts("[trap] ecall scause=");
             console_dec(frame->scause);
             console_puts(" SPP=");
             console_dec(spp);
-            console_puts(" result=");
+            console_puts(" a7=");
+            console_dec(frame->x[REG_A7]);
+            console_puts(" a0=");
             console_dec(frame->x[REG_A0]);
             console_putc('\n');
-            halt(0);
         }
-        panic("user ecall probe");
+        syscall(frame);
+        return;
     }
 
     console_puts("[trap] unexpected scause=");
