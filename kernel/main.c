@@ -1,6 +1,7 @@
 /* 内核启动顺序与整机关机。 */
 #include "kernel.h"
 #include "memory.h"
+#include "proc.h"
 #include "sbi.h"
 #include "trap.h"
 #include "timer.h"
@@ -40,5 +41,6 @@ void kernel_main(unsigned long hart)
     trap_check();
     timer_init();
     timer_check();
+    proc_create();
     halt(0);
 }

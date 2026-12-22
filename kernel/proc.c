@@ -1,0 +1,57 @@
+/* 装入用户镜像，分配一块用户栈，准备初始现场。 */
+#include "kernel.h"
+#include "memory.h"
+#include "proc.h"
+
+static struct proc proc;
+extern const unsigned char user_image[], user_image_end[];
+
+static unsigned long load_user(void)
+{
+    unsigned long size = (unsigned long)user_image_end - (unsigned long)user_image;
+    unsigned char *base = (void *)USER_BASE;
+    if (!size || size > POOL_START - USER_BASE)
+        panic("invalid user image size");
+
+    /* 清零整个预留区以覆盖 BSS，再拷贝 text、rodata 和 data。 */
+    for (unsigned long i = 0; i < POOL_START - USER_BASE; ++i)
+        base[i] = 0;
+    for (unsigned long i = 0; i < size; ++i)
+        base[i] = user_image[i];
+    asm volatile("fence.i" ::: "memory");
+    for (unsigned long i = 0; i < size; ++i)
+        if (base[i] != user_image[i])
+            panic("user image copy mismatch");
+    return size;
+}
+
+void proc_create(void)
+{
+    if (proc.state != UNUSED)
+        panic("process already exists");
+    unsigned long size = load_user();
+    unsigned long before = free_count();
+    proc.stack = kalloc();
+    if (!proc.stack)
+        panic("out of user stack memory");
+    proc.pid = 1;
+    proc.frame.sepc = USER_BASE;
+    proc.frame.x[REG_SP] = (unsigned long)proc.stack + BLOCK_SIZE;
+    if (proc.frame.x[REG_SP] % 16 || free_count() + 1 != before)
+        panic("invalid user stack");
+    proc.state = READY;
+
+    console_puts("[proc] ready pid=");
+    console_dec(proc.pid);
+    console_puts(" pc=");
+    console_hex(proc.frame.sepc);
+    console_puts(" stack=");
+    console_hex((unsigned long)proc.stack);
+    console_puts(" sp=");
+    console_hex(proc.frame.x[REG_SP]);
+    console_puts(" image_bytes=");
+    console_dec(size);
+    console_puts(" free=");
+    console_dec(free_count());
+    console_putc('\n');
+}
