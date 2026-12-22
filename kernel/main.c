@@ -42,5 +42,5 @@ void kernel_main(unsigned long hart)
     timer_init();
     timer_check();
     proc_create();
-    halt(0);
+    proc_run();
 }

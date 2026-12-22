@@ -3,7 +3,7 @@
 #define PROC_H
 #include "trap.h"
 
-enum proc_state { UNUSED, READY };
+enum proc_state { UNUSED, READY, RUNNING };
 
 struct proc {
     int pid;
@@ -13,5 +13,6 @@ struct proc {
 };
 
 void proc_create(void);
+_Noreturn void proc_run(void);
 
 #endif

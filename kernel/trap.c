@@ -10,7 +10,7 @@ static unsigned long probe_cause, probe_spp;
 
 void trap_init(void)
 {
-    asm volatile("csrw stvec, %0" :: "r"(trap_entry) : "memory");
+    asm volatile("csrw sscratch, zero\n\tcsrw stvec, %0" :: "r"(trap_entry) : "memory");
     console_puts("[trap] initialized\n");
 }
 
@@ -27,6 +27,27 @@ void trap_handle(struct trapframe *frame)
         probe_spp = spp;
         frame->sepc += 4;
         return;
+    }
+
+    if (frame->scause == 8 && !spp) {
+        static int calls;
+        if (calls == 0 && frame->x[REG_A0] == 41) {
+            ++calls;
+            frame->x[REG_A0] = 42;
+            frame->sepc += 4;
+            return;
+        }
+        if (calls == 1 && frame->x[REG_A0] == 42) {
+            console_puts("[trap] U-mode round trip scause=");
+            console_dec(frame->scause);
+            console_puts(" SPP=");
+            console_dec(spp);
+            console_puts(" result=");
+            console_dec(frame->x[REG_A0]);
+            console_putc('\n');
+            halt(0);
+        }
+        panic("user ecall probe");
     }
 
     console_puts("[trap] unexpected scause=");

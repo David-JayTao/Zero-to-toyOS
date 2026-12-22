@@ -5,10 +5,26 @@
 .balign 4
 .globl trap_entry
 trap_entry:
+    /* S-mode 中 sscratch=0；U-mode 中 sscratch 保存内核栈顶。 */
+    csrrw sp, sscratch, sp
+    bnez sp, from_user
+
+    /* 来自 S-mode：换回被中断的内核 sp，在原栈上分配帧。 */
+    csrrw sp, sscratch, sp
     addi sp, sp, -TF_SIZE
     sd t0, 40(sp)
     addi t0, sp, TF_SIZE
     sd t0, 16(sp)
+    j save_frame
+
+from_user:
+    /* sp 已经是内核栈顶，用户 sp 暂存在 sscratch。 */
+    addi sp, sp, -TF_SIZE
+    sd t0, 40(sp)
+    csrrw t0, sscratch, zero
+    sd t0, 16(sp)
+
+save_frame:
 
     /* 按架构编号保存 x0..x31，sp 与 t0 已保存。 */
     sd zero,   0(sp)
@@ -53,13 +69,24 @@ trap_entry:
     mv a0, sp
     call trap_handle
 
+    j trap_return
+
+.globl trap_enter
+trap_enter:
+    /* 首次进入 U-mode 时，初始帧在 PCB 里。 */
+    mv sp, a0
+
 trap_return:
     /* C 可以修改返回 PC 或 a0，按帧内容恢复。 */
     ld t0, TF_SEPC(sp)
     csrw sepc, t0
     ld t0, TF_SSTATUS(sp)
     csrw sstatus, t0
-
+    andi t0, t0, 0x100
+    bnez t0, 1f
+    la t0, __kernel_stack_top
+    csrw sscratch, t0
+1:
     ld ra,     8(sp)
     ld gp,    24(sp)
     ld tp,    32(sp)

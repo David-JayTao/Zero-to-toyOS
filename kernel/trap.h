@@ -35,6 +35,7 @@ _Static_assert(sizeof(struct trapframe) == TF_SIZE && TF_SIZE % 16 == 0,
                "aligned trap frame");
 
 void trap_init(void);
+_Noreturn void trap_enter(struct trapframe *frame);
 void trap_check(void);
 #endif
 #endif

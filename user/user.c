@@ -1,5 +1,7 @@
-/* 独立编译的用户程序。 */
+/* 两次 ecall 验证用户态往返，第二次传回第一次的结果。 */
 void user_main(void)
 {
-    /* 本阶段先验证加载，下一阶段经 sret 执行这里。 */
+    register unsigned long a0 asm("a0") = 41;
+    asm volatile("ecall" : "+r"(a0) :: "memory");
+    asm volatile("ecall" : "+r"(a0) :: "memory");
 }

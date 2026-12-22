@@ -55,3 +55,17 @@ void proc_create(void)
     console_dec(free_count());
     console_putc('\n');
 }
+
+_Noreturn void proc_run(void)
+{
+    if (proc.state != READY)
+        panic("process is not ready");
+
+    asm volatile("csrci sstatus, 2" ::: "memory");
+    unsigned long status;
+    asm volatile("csrr %0, sstatus" : "=r"(status));
+    proc.frame.sstatus = (status & ~(SSTATUS_SPP | SSTATUS_SIE)) | SSTATUS_SPIE;
+    proc.state = RUNNING;
+    console_puts("[proc] Entering user mode\n");
+    trap_enter(&proc.frame);
+}
